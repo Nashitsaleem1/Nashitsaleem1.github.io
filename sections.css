@@ -1137,3 +1137,104 @@ body.resume-modal-open {
     min-width: 0;
   }
 }
+
+/* ============ PROJECT HIGHLIGHTS & TECH TAGS ============ */
+#projects .project-description {
+  -webkit-line-clamp: 3;
+}
+
+.project-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.project-highlights li {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.65rem;
+  border: 1px solid rgba(204, 67, 61, 0.32);
+  border-radius: 999px;
+  background: rgba(204, 67, 61, 0.1);
+  color: var(--Pure-Light);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+#projects .project-stats {
+  align-items: flex-end;
+}
+
+.project-tech {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+  padding-right: 3.75rem;
+}
+
+.project-tech span {
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: var(--Dark-dim);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+a.work-stat {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.work-stat:hover span,
+a.work-stat:focus-visible span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.experience-card li a {
+  color: var(--new-red);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+html[data-theme="light"] .project-highlights li {
+  border-color: rgba(204, 67, 61, 0.26);
+  background: rgba(204, 67, 61, 0.08);
+  color: #171514;
+}
+
+html[data-theme="light"] .project-tech span {
+  border-color: rgba(43, 35, 31, 0.14);
+  color: #625b57;
+}
+
+@media (max-width: 768px) {
+  .project-tech {
+    padding-right: 3rem;
+  }
+}
+
+/* Header link to the Deep Learning & Computer Vision page */
+a.nav-page-link { text-decoration: none; color: inherit; }
+a.nav-page-link:hover { color: #fff; }
+html[data-theme="light"] a.nav-page-link:hover { color: inherit; }
+.navigation1 { gap: clamp(1.5rem, 3vw, 4rem); }
+.navigation1 .about5, .nav-large .view-all-projects6 { white-space: nowrap; }
+@media (max-width: 1400px) {
+  .nav-large { margin-left: 1rem; margin-right: 1rem; padding: 0.75rem; }
+  .nav-large .content4 { font-size: 14px; }
+  .navigation1 { gap: 1rem; padding-left: 0.5rem; }
+}
+/* Six header links do not fit below ~1000px, so use the mobile menu there */
+@media (min-width: 769px) and (max-width: 1000px) {
+  .nav-large { display: none; }
+  .nav-small { position: relative; display: flex; justify-content: space-between; align-items: center; padding: .6rem; margin-left: 1rem; margin-right: 1rem; border-radius: 24px; overflow: hidden; }
+}
