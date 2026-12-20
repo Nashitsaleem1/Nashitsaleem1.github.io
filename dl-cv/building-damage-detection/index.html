@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Building damage detection from inspection photos | Nashit Saleem</title>
+    <meta name="description" content="An interactive demo that finds and outlines roof, hail, water, crack and fire damage in building inspection photos, separates visible from suspected damage and lists the evidence still missing." />
+    <!-- Hidden extension site: not linked from the main portfolio and kept out of search results while it holds sample content. Remove this tag when it goes public. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#081822" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="../style.css?v=24" />
+    <style>
+      .bd { --hit: #ff2d87; --sus: #ffe03d; --panel: #0e2029; --soft: rgba(255, 255, 255, 0.72); }
+      .bd, .bd * { min-width: 0; }
+      .bd .wrap { width: min(1160px, calc(100% - 2rem)); }
+      .bd h2 { font-size: 36px; line-height: 44px; margin: 0 0 14px; text-wrap: balance; }
+      .bd h3 { margin: 0; font-size: 22px; line-height: 28px; }
+      .bd p { margin: 0; color: var(--soft); font-size: 17px; line-height: 28px; max-width: 70ch; }
+      .bd ul, .bd ol { margin: 0; padding: 0; list-style: none; }
+      .bd svg { width: 100%; height: auto; }
+      .bd section { padding-top: 72px; }
+      .bd #viewer { padding-top: 0; }
+      .bd :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+      .bd-stage { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--panel); }
+      .bd-photo { display: grid; align-content: center; background: #050f15; }
+      .bd-photo svg { max-height: 640px; }
+      .bd-credit, .bd p.bd-credit { color: rgba(255, 255, 255, 0.6); font-size: 13px; line-height: 19px; overflow-wrap: anywhere; }
+      .bd-credit a { text-decoration: underline; text-underline-offset: 2px; }
+      .bd-photo .bd-credit { padding: 8px 16px 10px; }
+      .bd-panel { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+      .bd-panel h2 { margin: 0; font-size: 28px; line-height: 34px; }
+      .bd-facts { color: var(--soft); font-size: 14.5px; line-height: 22px; }
+      .bd-facts b { color: #fff; }
+      .bd-list { max-height: 320px; overflow-y: auto; border-block: 1px solid var(--line); }
+      .bd-list li + li { border-top: 1px solid var(--line); }
+      .bd-list button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 11px 6px; font-size: 15.5px; line-height: 24px; cursor: pointer; }
+      .bd-list button:hover, .bd-list button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.07); }
+      .bd-list button:focus-visible { outline: 3px solid var(--lime); outline-offset: -3px; }
+      .bd-list .none { padding: 14px 6px; color: var(--soft); font-size: 15px; }
+      .bd-list .none strong { color: #fff; }
+      .bd-num { width: 26px; height: 26px; border-radius: 50%; background: #d41468; color: #fff; font-size: 14px; font-weight: 700; line-height: 26px; text-align: center; }
+      .bd-sus .bd-num { background: var(--sus); color: #17212c; }
+      .bd-list em { color: var(--soft); font-size: 14px; font-style: normal; font-variant-numeric: tabular-nums; }
+      .bd-list small { grid-column: 2 / -1; color: var(--soft); font-size: 14px; line-height: 20px; }
+      .bd-list small:empty { display: none; }
+      .bd-ask h3 { font-size: 18px; line-height: 24px; margin-bottom: 6px; }
+      .bd-ask li { position: relative; padding-left: 16px; color: rgba(255, 255, 255, 0.85); font-size: 15px; line-height: 24px; }
+      .bd-ask li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+      .bd-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+      .bd-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--lime); }
+      .bd-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 16px 3px 12px; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+      .bd-thumbs button { flex: none; width: 122px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, 0.75); font: 600 13px/18px var(--sans); text-align: left; cursor: pointer; }
+      .bd-thumbs img { width: 122px; height: 86px; margin-bottom: 6px; border: 3px solid transparent; border-radius: 12px; object-fit: cover; }
+      .bd-thumbs [aria-current="true"] { color: #fff; }
+      .bd-thumbs [aria-current="true"] img { border-color: var(--lime); }
+      .bd-key { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--soft); font-size: 14px; }
+      .bd-key i { display: inline-block; width: 20px; height: 12px; margin-right: 8px; border: 3px solid var(--hit); vertical-align: -1px; }
+      .bd-key .s { border-color: var(--sus); }
+      .bd-key .r { border: 2px dashed #fff; }
+      .bd details { margin-top: 10px; }
+      .bd summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
+      .bd summary::before { content: "+"; width: 22px; color: var(--lime); font-size: 22px; }
+      .bd details[open] summary::before { content: "–"; }
+      .bd pre { margin: 12px 0 0; padding: 18px; max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: #050f15; color: rgba(255, 255, 255, 0.85); font: 13.5px/21px ui-monospace, Consolas, monospace; }
+      .bd-three, .bd-four, .bd-next { display: grid; gap: 20px; margin-top: 28px; }
+      .bd-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .bd-four, .bd-next { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .bd-three svg, .bd-four svg { border-radius: 16px; }
+      .bd-three h3 { margin: 14px 0 4px; }
+      .bd-three p, .bd-four p, .bd-next p { font-size: 15.5px; line-height: 24px; }
+      .bd-four p { margin-top: 10px; }
+      .bd-four b { color: #fff; }
+      .bd p.bd-credit { margin-top: 6px; }
+      .bd-bar { display: flex; margin-top: 26px; overflow: hidden; border-radius: 16px; }
+      .bd-bar div { padding: 14px 18px; background: #33454f; color: #fff; font-size: 15px; line-height: 20px; }
+      .bd-bar div:first-child { background: var(--lime); color: #0b1a12; }
+      .bd-bar div:nth-child(2) { background: #1f8f68; }
+      .bd-bar b { display: block; font: 400 34px/38px var(--serif); }
+      .bd-next li { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, #10222d, #0a1b25); }
+      .bd-next p { margin-top: 8px; }
+      @media (max-width: 900px) {
+        .bd-stage, .bd-three { grid-template-columns: minmax(0, 1fr); }
+        .bd-list { max-height: none; }
+        .bd-four, .bd-next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 560px) {
+        .bd h2 { font-size: 30px; line-height: 37px; }
+        .bd section { padding-top: 56px; }
+        .bd-next { grid-template-columns: minmax(0, 1fr); }
+        .bd-four { gap: 18px 12px; }
+        .bd-panel { padding: 18px; }
+        .bd-bar { flex-direction: column; }
+        .bd-bar div { width: auto !important; }
+      }
+    </style>
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <nav class="nav" id="nav" aria-label="Primary">
+      <a href="../">Home</a>
+      <a href="../#works">Works</a>
+      <a href="../#about">About</a>
+      <a href="../#faq">FAQ</a>
+      <a class="nav-cta" href="mailto:nashitsaleem9@gmail.com">Let's talk</a>
+    </nav>
+
+    <main>
+      <header class="cs-hero">
+        <a class="back" href="../#works"><span aria-hidden="true">←</span> All case studies</a>
+        <span class="label">Interactive demo · 2026</span>
+        <h1>Building damage detection from inspection photos</h1>
+        <p class="lead">Finds roof, hail, water, crack and fire damage, outlines it, and says what evidence is still missing. It uses public pretrained models, with no training on damage photos yet.</p>
+      </header>
+
+      <div class="bd">
+        <section id="viewer" aria-label="Damage viewer">
+          <div class="wrap">
+            <div class="bd-stage">
+              <div class="bd-photo"><div id="photo"></div><div class="bd-credit" id="credit"></div></div>
+              <div class="bd-panel">
+                <h2 id="name"></h2>
+                <div class="bd-facts" id="facts"></div>
+                <ol class="bd-list" id="list"></ol>
+                <div class="bd-ask"><h3>Photos and checks still needed</h3><ul id="ask"></ul></div>
+                <label class="bd-check"><input type="checkbox" id="rej" /><span id="rejText"></span></label>
+              </div>
+            </div>
+            <div class="bd-thumbs" id="thumbs" role="group" aria-label="Choose a photo"></div>
+            <div class="bd-key"><span><i></i>Visible damage</span><span><i class="s"></i>Suspected, needs a check</span><span><i class="r"></i>Rejected in review</span></div>
+            <details><summary>Structured record for this photo</summary><pre id="json" tabindex="0"></pre></details>
+          </div>
+        </section>
+
+        <section>
+          <div class="wrap">
+            <h2>Damaged shingles look alike, whatever the cause</h2>
+            <p>The detector marks damage in all three photos. The causes below come from the photographers, not from the model. A claim needs the cause, so the system should ask for more evidence instead of guessing.</p>
+            <div class="bd-three" id="three"></div>
+          </div>
+        </section>
+
+        <section>
+          <div class="wrap">
+            <h2>What review changed</h2>
+            <p id="sum"></p>
+            <div class="bd-bar" id="bar"></div>
+            <div class="bd-four" id="four"></div>
+            <p style="margin-top: 26px" id="limits"></p>
+          </div>
+        </section>
+
+        <section>
+          <div class="wrap">
+            <h2>What I would build next</h2>
+            <ol class="bd-next">
+              <li><h3>Start with roofs</h3><p>Hail and wind first. Write labeling rules with your damage specialists, including wear, blistering and old repairs.</p></li>
+              <li><h3>Train on your photos</h3><p>Train detection and segmentation models on labeled inspection photos. Keep whole properties out of training for an honest test.</p></li>
+              <li><h3>Measure every class</h3><p>Report precision, recall and missed damage for each category, then set the score cut-off with your team.</p></li>
+              <li><h3>Connect it</h3><p>Link photos of the same damage, queue the processing, and send records to your platform through an API. Reviewer corrections feed the next training round.</p></li>
+            </ol>
+          </div>
+        </section>
+      </div>
+
+      <div class="cs-wrap">
+        <nav class="cs-nav reveal" aria-label="Case study navigation">
+          <a class="prev" href="../speech-video-sync/"><small>Previous</small><span>Speech recognition and synchronised video generation</span></a>
+          <a class="next" href="../tomato-sizing/"><small>Next</small><span>Non-destructive tomato sizing with stereo vision</span></a>
+        </nav>
+
+        <section class="cs-cta reveal">
+          <h2>Have inspection photos to test?</h2>
+          <p>Send a few difficult ones and I'll show you what the system finds and what it misses.</p>
+          <a class="btn btn-light" href="mailto:nashitsaleem9@gmail.com">👋 Let's talk</a>
+        </section>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <div class="foot-bar">
+        <span>Created by <strong>Nashit Saleem</strong></span>
+        <nav aria-label="Social links">
+          <a href="https://www.linkedin.com/in/nashitsaleem1/" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/Nashitsaleem1?tab=repositories" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+          <a href="https://nashitsaleem1.github.io/" rel="noopener">Main site <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script src="../script.js?v=2"></script>
+    <script src="./data.js?v=1"></script>
+    <script>
+      {
+        const D = window.DEMO, P = D.photos, $ = (i) => document.getElementById(i);
+        const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+        const pc = (s) => Math.round(s * 100) + "%";
+        const color = (f) => (f.status === "observed" ? "#ff2d87" : "#ffe03d");
+        const rect = (b, a) => `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="none" ${a}/>`;
+        // Most photos are Creative Commons: author, license and "annotated" must stay visible next to each one.
+        const credit = (c) => `Photo: <a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(c.author)}</a>, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}, annotated`;
+        let cur = P[0], pick = 0;
+
+        function drawing(p, o = {}) {
+          const u = p.w / 1000, many = p.findings.length > 7;
+          let s = `<svg viewBox="0 0 ${p.w} ${p.h}" role="img" aria-label="${esc(p.name)}, ${p.findings.length} findings marked"><image href="${esc(p.file)}" width="${p.w}" height="${p.h}"/>`;
+          s += p.marks.map((m) => `<rect x="${m[0] - 2}" y="${m[1] - 2}" width="${m[2] + 4}" height="${m[3] + 4}" fill="none" stroke="#ff2d87" stroke-width="${1.6 * u}"/>`).join("");
+          for (const f of p.findings) {
+            const on = o.pick === f.n, c = color(f);
+            if (f.path) s += `<path d="${f.path}" fill="${c}" fill-opacity="${on ? 0.5 : 0.28}" stroke="${c}" stroke-width="${(on ? 4 : 2.4) * u}" stroke-linejoin="round"/>`;
+            if (!f.path || on) s += rect(f.box, `stroke="${c}" stroke-width="${(on ? 4 : 3) * u}"`);
+          }
+          if (o.rej) s += p.rejected.map((r) => rect(r.box, `stroke="#fff" stroke-width="${3 * u}" stroke-dasharray="${10 * u} ${7 * u}"`) + `<text x="${Math.min(r.box[0] + 8 * u, p.w - 250 * u)}" y="${Math.min(r.box[1] + 26 * u, p.h - 8)}" font-size="${21 * u}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${5 * u}" paint-order="stroke">${esc(r.model)}?</text>`).join("");
+          if (!o.plain) for (const f of p.findings) {
+            const r = (many ? 13 : 17) * u, x = Math.min(Math.max(f.box[0], r + 2), p.w - r - 2), y = Math.min(Math.max(f.box[1], r + 2), p.h - r - 2);
+            s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${color(f)}" stroke="#fff" stroke-width="${2 * u}"/><text x="${x}" y="${y + r * 0.38}" text-anchor="middle" font-size="${r * 1.1}" font-weight="700" fill="${f.status === "observed" ? "#fff" : "#17212c"}">${f.n}</text>`;
+          }
+          return s + "</svg>";
+        }
+
+        const record = (p) => ({
+          photo: p.credit.title, component: p.name, category: p.group, evidence_quality: p.quality.toLowerCase(), reported_cause: p.cause, cause_confirmed_by_model: false,
+          findings: p.findings.map((f) => ({ id: f.n, type: f.label, status: f.status, model_label: f.model, model_score: f.score, box_px: f.box, merged_duplicates: f.merged, review_note: f.note || null })),
+          counted_marks: p.marks.length || undefined,
+          rejected: p.rejected.map((r) => ({ model_label: r.model, model_score: r.score, reason: r.why })),
+          missed_by_model: p.missed || null, evidence_requested: p.ask,
+        });
+
+        function paint() {
+          $("photo").innerHTML = drawing(cur, { pick, rej: $("rej").checked });
+          document.querySelectorAll("#list button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.n === pick));
+        }
+        function show(p, scroll) {
+          cur = p; pick = 0;
+          $("name").textContent = p.name;
+          $("credit").innerHTML = credit(p.credit);
+          $("facts").innerHTML = `<div><b>Evidence:</b> ${esc(p.quality)}</div><div><b>Reported cause:</b> ${esc(p.cause)}</div>` + (p.missed ? `<div><b>Missed by the model:</b> ${esc(p.missed)}</div>` : "");
+          $("list").innerHTML = p.findings.map((f) => `<li class="${f.status === "observed" ? "" : "bd-sus"}"><button type="button" data-n="${f.n}" aria-pressed="false"><span class="bd-num">${f.n}</span><strong>${esc(f.label)}</strong><em>score ${pc(f.score)}</em><small>${esc(f.note)}${f.model === f.label ? "" : ` Model label: ${esc(f.model.toLowerCase())}.`}</small></button></li>`).join("")
+            || `<li class="none"><strong>No finding reported.</strong> Dents can't be confirmed from this distance, so the right answer is to ask for better photos.</li>`;
+          $("ask").innerHTML = p.ask.map((a) => `<li>${esc(a)}</li>`).join("");
+          $("rejText").textContent = p.rejected.length ? `Show ${p.rejected.length} rejected ${p.rejected.length === 1 ? "box" : "boxes"}` : "No boxes were rejected here";
+          $("rej").disabled = !p.rejected.length;
+          $("json").textContent = JSON.stringify(record(p), null, 2);
+          document.querySelectorAll("#thumbs button").forEach((b) => {
+            const on = b.dataset.id === p.id; b.setAttribute("aria-current", on);
+            if (on && scroll) $("thumbs").scrollLeft = b.offsetLeft - $("thumbs").offsetLeft - 60;
+          });
+          paint();
+        }
+
+        $("thumbs").innerHTML = P.map((p) => `<button type="button" data-id="${esc(p.id)}"><img src="${esc(p.thumb)}" alt="" width="122" height="86" />${esc(p.name)}</button>`).join("");
+        $("thumbs").onclick = (v) => { const b = v.target.closest("button"); if (b) { history.replaceState(null, "", "#" + b.dataset.id); show(P.find((p) => p.id === b.dataset.id)); } };
+        $("list").onclick = (v) => { const b = v.target.closest("button"); if (b) { pick = pick === +b.dataset.n ? 0 : +b.dataset.n; paint(); } };
+        $("rej").onchange = paint;
+        const route = () => show(P.find((p) => "#" + p.id === location.hash) || P[0], true);
+        addEventListener("hashchange", route);
+        route();
+
+        const why = {
+          "shingle-storm": ["Storm impact", "Branches hit this roof in a thunderstorm. Look for fresh edges, and for debris that matches the marks."],
+          "shingle-install": ["Poor installation and age", "Tabs broke along their rows. Nail positions and the installation date would help settle it."],
+          "shingle-age": ["Age and weathering", "Granules are gone across the whole surface. The model found two holes and a nail head but missed this wider pattern."],
+        };
+        $("three").innerHTML = Object.entries(why).map(([id, [h, t]]) => { const p = P.find((q) => q.id === id); return `<div>${drawing(p, { plain: 1 })}<h3>${h}</h3><p>${t}</p><p class="bd-credit">${credit(p.credit)}</p></div>`; }).join("");
+
+        const T = D.totals;
+        $("sum").textContent = `The models proposed ${T.raw} boxes on these ${P.length} photos. Review kept ${T.kept} as findings: ${T.observed} visible and ${T.suspected} suspected.`;
+        $("bar").innerHTML = [[T.kept, "kept as findings"], [T.merged, "merged as duplicates"], [T.rejected, "rejected"]].map(([n, t]) => `<div style="width:${(n / T.raw) * 100}%"><b>${n}</b>${t}</div>`).join("");
+        $("four").innerHTML = D.fails.map((f) => `<div><svg viewBox="0 0 560 420" role="img" aria-label="${esc(f.text)}"><image href="${esc(f.file)}" width="560" height="420"/>${rect(f.box, 'stroke="#fff" stroke-width="5" stroke-dasharray="16 10"')}</svg><p><b>${esc(f.text)}</b><br>Model score ${pc(f.score)}</p><p class="bd-credit">${credit(f.credit)}</p></div>`).join("");
+        $("limits").textContent = `These counts are not an accuracy score. I tried ${D.tried} photos, adjusted the prompts after a first run, and picked ${P.length} to show, so a blind test would look worse. The boxes were reviewed with an AI assistant, not by a roofing or insurance professional. Where review changed a label, the original model label is shown with the finding.`;
+      }
+    </script>
+  </body>
+</html>

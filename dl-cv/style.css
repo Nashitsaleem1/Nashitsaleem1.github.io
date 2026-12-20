@@ -416,7 +416,8 @@ h3 {
 .case:nth-child(4) { --tint: #111c1d; top: 210px; }
 .case:nth-child(5) { --tint: #0e1819; top: 250px; }
 .case:nth-child(6) { --tint: #0c1516; top: 285px; }
-.case:nth-child(7) { --tint: #0a1213; top: 320px; margin-bottom: 0; }
+.case:nth-child(7) { --tint: #0a1213; top: 320px; }
+.case:nth-child(8) { --tint: #091011; top: 350px; margin-bottom: 0; }
 
 .case::after {
   content: "";
