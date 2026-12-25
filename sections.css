@@ -164,14 +164,12 @@ body,
   backdrop-filter: blur(70px);
   transition:
     border-color 0.25s ease,
-    transform 0.25s ease,
     box-shadow 0.25s ease;
 }
 
 #projects .project-card:hover {
   border-color: rgba(204, 67, 61, 0.42);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
-  transform: translateY(-2px);
 }
 
 #projects .project-content {
