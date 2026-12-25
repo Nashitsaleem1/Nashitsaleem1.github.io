@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Voice Cloning - SoftDev</title>
+
+    <meta name="description" content="See how a voice clone and digital twin are made: the source photos, two videos generated from the twin, and a walkthrough of the platform." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin />
+    <!-- Font Awesome: non-render-blocking -->
+    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" /></noscript>
+    <!-- Google Fonts: trimmed to used weights only, non-render-blocking -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" /></noscript>
+    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="../assets/css/project.min.css" rel="stylesheet" />
+    <link href="../assets/css/main.min.css" rel="stylesheet" />
+
+    <style>
+      /* Styles extracted from inline attributes */
+      .btn-back   { margin-right: 15px; background-color: #404040; }
+      .link-plain { text-decoration: none; }
+
+      /* Round, smaller hero portrait without the card frame */
+      .dashboard-main:has(.hero-avatar) { border: 0; box-shadow: none; overflow: visible; min-height: 0; }
+      .dashboard-main:has(.hero-avatar)::before { display: none; }
+      .dashboard-main img.hero-avatar { width: min(380px, 80%); aspect-ratio: 1; padding: 0; object-fit: cover; border-radius: 50%; }
+
+      /* Media slots: the dashed note shows until the file is added */
+      .media-grid { display: grid; gap: 24px; max-width: 1000px; margin: 0 auto; }
+      .media-grid.photos { grid-template-columns: repeat(3, 1fr); }
+      .media-grid.videos { grid-template-columns: repeat(2, 1fr); }
+      .media-grid.single { grid-template-columns: 1fr; }
+      .media-card { margin: 0; }
+      .media-frame { position: relative; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: #111; aspect-ratio: 16 / 9; }
+      .photos .media-frame { aspect-ratio: 3 / 4; }
+      .media-grid.videos { max-width: 700px; }
+      .videos .media-frame { aspect-ratio: 9 / 16; }
+      .media-frame img, .media-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .media-frame video { object-fit: contain; background: #000; }
+      .media-empty { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; border: 2px dashed #555; border-radius: 12px; color: #b0b0b0; font-size: 14px; }
+      .media-empty i { font-size: 28px; color: var(--primary-red); }
+      .media-frame.is-empty img, .media-frame.is-empty video { display: none; }
+      .media-frame.is-empty .media-empty { display: flex; }
+      .media-card figcaption { margin-top: 12px; text-align: center; color: var(--text-secondary); font-size: 15px; }
+      @media (max-width: 768px) {
+        .media-grid.photos { grid-template-columns: repeat(2, 1fr); }
+        .media-grid.videos { grid-template-columns: 1fr; }
+      }
+    </style>
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-JLQ8LB282S"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag("js", new Date());
+      gtag("config", "G-JLQ8LB282S");
+    </script>
+
+    <!-- Meta Pixel -->
+    <script>
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window,document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '754199771022007');
+      fbq('track', 'PageView');
+    </script>
+    <noscript>
+      <img height="1" width="1" style="display:none"
+        src="https://www.facebook.com/tr?id=754199771022007&ev=PageView&noscript=1" />
+    </noscript>
+    <!-- End Meta Pixel -->
+
+    <script defer src="../assets/js/components.min.js?v=nav-cv-2"></script>
+  </head>
+  <body class="nashit-page">
+    <div id="nav-placeholder"></div>
+
+    <section class="project-hero-section">
+      <div class="hero-container">
+        <div class="hero-content">
+          <div class="project-category">
+            <i class="fas fa-circle"></i>
+            AI/ML
+          </div>
+          <h1 class="hero-title" style="white-space: nowrap">
+            <span>Voice</span> Cloning
+          </h1>
+          <p class="hero-description">
+            From a few photos and a voice sample to a digital twin that speaks on video. See the source images, the videos made from them, and a walkthrough of how the clone is created on the platform.
+          </p>
+          <a href="../index.html#projects" class="cta-button btn-back">Back To Projects</a>
+          <a href="#twin-videos" class="cta-button">Watch The Videos</a>
+        </div>
+
+        <div class="hero-visual">
+          <div class="dashboard-mockup">
+            <div class="dashboard-main">
+              <img class="hero-avatar" src="../assets/img/nashitsaleem.svg" alt="Nashit Saleem" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="technologies-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">
+            <i class="fas fa-circle"></i>
+            <span>Tech Stack</span>
+          </div>
+          <h2 class="section-title">Technologies Used</h2>
+          <p class="section-description">The tools behind the cloned voice and the digital twin</p>
+        </div>
+        <div class="technologies-grid2">
+          <div class="tech-badge-item2">
+            <img src="../assets/img/softdev/bot.webp" alt="" class="tech-icon2" loading="lazy" />
+            <span>ElevenLabs Voice Cloning</span>
+          </div>
+          <div class="tech-badge-item2">
+            <img src="../assets/img/softdev/api.webp" alt="" class="tech-icon2" loading="lazy" />
+            <span>ElevenLabs Video Platform</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="technologies-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">
+            <i class="fas fa-circle"></i>
+            <span>Step 1</span>
+          </div>
+          <h2 class="section-title">The Source Images</h2>
+          <p class="section-description">These are the photos the digital twin was built from</p>
+        </div>
+        <div class="media-grid photos">
+          <figure class="media-card">
+            <div class="media-frame">
+              <img src="../assets/img/voice-cloning/photo-1.jpg" alt="Source photo: front, smiling" loading="lazy" />
+              <div class="media-empty"><i class="fas fa-image"></i>Add photo-1.jpg</div>
+            </div>
+            <figcaption>Front, smiling</figcaption>
+          </figure>
+          <figure class="media-card">
+            <div class="media-frame">
+              <img src="../assets/img/voice-cloning/photo-2.jpg" alt="Source photo: front, neutral" loading="lazy" />
+              <div class="media-empty"><i class="fas fa-image"></i>Add photo-2.jpg</div>
+            </div>
+            <figcaption>Front, neutral</figcaption>
+          </figure>
+          <figure class="media-card">
+            <div class="media-frame">
+              <img src="../assets/img/voice-cloning/photo-3.jpg" alt="Source photo: three-quarter view" loading="lazy" />
+              <div class="media-empty"><i class="fas fa-image"></i>Add photo-3.jpg</div>
+            </div>
+            <figcaption>Three-quarter view</figcaption>
+          </figure>
+          <figure class="media-card">
+            <div class="media-frame">
+              <img src="../assets/img/voice-cloning/photo-4.jpg" alt="Source photo: side profile" loading="lazy" />
+              <div class="media-empty"><i class="fas fa-image"></i>Add photo-4.jpg</div>
+            </div>
+            <figcaption>Side profile</figcaption>
+          </figure>
+          <figure class="media-card">
+            <div class="media-frame">
+              <img src="../assets/img/voice-cloning/photo-5.jpg" alt="Source photo: back view" loading="lazy" />
+              <div class="media-empty"><i class="fas fa-image"></i>Add photo-5.jpg</div>
+            </div>
+            <figcaption>Back view</figcaption>
+          </figure>
+          <figure class="media-card">
+            <div class="media-frame">
+              <img src="../assets/img/voice-cloning/photo-6.jpg" alt="Source photo: full body" loading="lazy" />
+              <div class="media-empty"><i class="fas fa-image"></i>Add photo-6.jpg</div>
+            </div>
+            <figcaption>Full body</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="technologies-section" id="twin-videos">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">
+            <i class="fas fa-circle"></i>
+            <span>Step 2</span>
+          </div>
+          <h2 class="section-title">Videos Made From The Twin</h2>
+          <p class="section-description">The photos above, turned into talking videos with the cloned voice</p>
+        </div>
+        <div class="media-grid videos">
+          <figure class="media-card">
+            <div class="media-frame">
+              <video src="../assets/video/voice-cloning/twin-1.mp4" poster="../assets/img/voice-cloning/twin-1-poster.jpg" controls playsinline preload="metadata" aria-label="Twin video 1"></video>
+              <div class="media-empty"><i class="fas fa-video"></i>Add twin-1.mp4</div>
+            </div>
+            <figcaption>Twin video 1</figcaption>
+          </figure>
+          <figure class="media-card">
+            <div class="media-frame">
+              <video src="../assets/video/voice-cloning/twin-2.mp4" poster="../assets/img/voice-cloning/twin-2-poster.jpg" controls playsinline preload="metadata" aria-label="Twin video 2"></video>
+              <div class="media-empty"><i class="fas fa-video"></i>Add twin-2.mp4</div>
+            </div>
+            <figcaption>Twin video 2</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="how-it-works-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">
+            <i class="fas fa-circle"></i>
+            <span>Process</span>
+          </div>
+          <h2 class="section-title">How It Works</h2>
+          <p class="section-description">From photos and a voice sample to a finished video</p>
+        </div>
+        <div class="how-it-works-steps">
+          <div class="how-it-works-step">
+            <div class="how-it-works-number">1</div>
+            <h3>Collect Source Photos</h3>
+            <p>Clear, well-lit photos of one face give the twin its look.</p>
+          </div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-number">2</div>
+            <h3>Record A Voice Sample</h3>
+            <p>A clean recording with little background noise is what the voice is cloned from.</p>
+          </div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-number">3</div>
+            <h3>Clone The Voice</h3>
+            <p>The sample is uploaded to ElevenLabs, which builds a voice that can speak new text.</p>
+          </div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-number">4</div>
+            <h3>Create The Twin</h3>
+            <p>The photos are used to create the on-screen character.</p>
+          </div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-number">5</div>
+            <h3>Write The Script</h3>
+            <p>The script is turned into speech with the cloned voice.</p>
+          </div>
+          <div class="how-it-works-step">
+            <div class="how-it-works-number">6</div>
+            <h3>Generate The Video</h3>
+            <p>The speech and the twin are combined and lip-synced into the finished video.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="technologies-section" id="walkthrough">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">
+            <i class="fas fa-circle"></i>
+            <span>Walkthrough</span>
+          </div>
+          <h2 class="section-title">See How The Twin Is Created</h2>
+          <p class="section-description">A screen recording of the platform, step by step</p>
+        </div>
+        <div class="media-grid single">
+          <figure class="media-card">
+            <div class="media-frame">
+              <video src="../assets/video/voice-cloning/walkthrough.mp4" poster="../assets/img/voice-cloning/walkthrough-poster.jpg" controls playsinline preload="metadata" aria-label="Creating the twin on ElevenLabs"></video>
+              <div class="media-empty"><i class="fas fa-video"></i>Add walkthrough.mp4</div>
+            </div>
+            <figcaption>Creating the twin on ElevenLabs</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="why-it-matters-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">
+            <i class="fas fa-circle"></i>
+            <span>Why It Matters</span>
+          </div>
+          <h2 class="section-title">Business Impact</h2>
+        </div>
+        <p class="why-it-matters-text">
+          Recording video by hand means booking time, setting up a camera and doing retakes. With a voice clone and a digital twin, a new video starts from a written script, so updates, explainers and personalised messages can be produced without filming again. The same face and voice stay consistent across every video.
+        </p>
+      </div>
+    </section>
+
+    <section class="next-project-section">
+      <div class="next-project-container">
+        <div class="project-info">
+          <a href="livekit-voice-agent.html" class="link-plain">
+            <h4 class="next-label">Next Project</h4>
+            <h2 class="project-title">Ava Voice AI <br />Morning Brief <br />Agent</h2>
+          </a>
+        </div>
+        <div class="project-preview">
+          <a href="livekit-voice-agent.html" class="preview-card link-plain">
+            <img src="../assets/img/softdev/livekit-voice-agent.webp" alt="Ava Voice AI Morning Brief Agent" loading="lazy" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-content">
+          <h2 class="cta-title">Interested in a similar project?</h2>
+          <p class="cta-description">Let's discuss how we can build something great together.</p>
+          <a href="https://calendly.com/nashitsaleem" target="_blank" class="cta-primary-btn">
+            Start Your Project
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div id="footer-placeholder"></div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        if (typeof AOS !== "undefined") {
+          AOS.init({ duration: 1000, easing: "ease-in-out", once: true, mirror: false });
+        }
+        const bookingButton = document.getElementById("bookingBtn");
+        if (bookingButton) {
+          bookingButton.addEventListener("click", function () {
+            gtag("event", "click_book_now", { button_id: "bookingBtn", button_text: "Book Now" });
+          });
+        }
+        const dropdown = document.getElementById("bookingDropdown");
+        if (dropdown) {
+          dropdown.addEventListener("click", function (event) {
+            const link = event.target.closest("a");
+            if (!link) return;
+            const linkText = link.innerText.trim();
+            const eventName = linkText.toLowerCase().replace(/\s+/g, "_");
+            gtag("event", eventName, { link_text: linkText, destination_url: link.href });
+          });
+        }
+      });
+
+      const hamburger = document.getElementById("hamburger");
+      const navLinks = document.getElementById("navLinks");
+      const bookingBtn = document.getElementById("bookingBtn");
+      const bookingDropdown = document.getElementById("bookingDropdown");
+      const bookingWrapper = document.getElementById("bookingWrapper");
+
+      hamburger.addEventListener("click", () => {
+        navLinks.classList.toggle("active");
+        hamburger.classList.toggle("active");
+        bookingDropdown.classList.remove("active");
+      });
+      bookingBtn.addEventListener("click", (e) => {
+        if (window.innerWidth <= 768) {
+          e.preventDefault();
+          e.stopPropagation();
+          bookingDropdown.classList.toggle("active");
+        }
+      });
+      document.addEventListener("click", (e) => {
+        if (!bookingWrapper.contains(e.target) && window.innerWidth > 768)
+          bookingDropdown.classList.remove("active");
+      });
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 768) bookingDropdown.classList.remove("active");
+      });
+      document.querySelectorAll(".nav-links > a").forEach((link) => {
+        link.addEventListener("click", () => {
+          navLinks.classList.remove("active");
+          hamburger.classList.remove("active");
+          bookingDropdown.classList.remove("active");
+        });
+      });
+      document.querySelectorAll(".booking-dropdown a").forEach((link) => {
+        link.addEventListener("click", () => {
+          bookingDropdown.classList.remove("active");
+          navLinks.classList.remove("active");
+          hamburger.classList.remove("active");
+        });
+      });
+    </script>
+    <script>
+      // Show the "add this file" note wherever a photo or video is missing
+      document.querySelectorAll(".media-frame img, .media-frame video").forEach((el) => {
+        const markEmpty = () => el.parentElement.classList.add("is-empty");
+        if ((el.tagName === "IMG" && el.complete && !el.naturalWidth) || el.error) markEmpty();
+        el.addEventListener("error", markEmpty);
+      });
+    </script>
+  </body>
+</html>

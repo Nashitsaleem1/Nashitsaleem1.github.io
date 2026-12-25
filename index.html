@@ -603,6 +603,7 @@
             <li><a href="projects/structured-design.html">Structural Design Automation</a></li>
             <li><a href="projects/tiktok.html">TikTok Affiliate Messaging Bot</a></li>
             <li><a href="projects/twitter.html">Twitter Sentiment Scraper</a></li>
+            <li><a href="projects/voice-cloning.html">Voice Cloning</a></li>
             <li><a href="projects/video.html">Automate Video Creation using AI</a></li>
             <li><a href="projects/voucher.html">Voucher Generation in Excel</a></li>
             <li><a href="projects/wordpress.html">WordPress Automation</a></li>
@@ -1564,6 +1565,18 @@
         "livekit-voice-agent": ["11 voice function tools", "20s call reconnect window", "10 pre-release test simulations"],
       };
 
+      // Projects kept in the code. A sheet row with the same Filename replaces it.
+      const LOCAL_PROJECTS = [
+        {
+          Filename: "voice-cloning",
+          Title: "Voice Cloning",
+          Category: "AI/ML",
+          Description: "A cloned voice and digital twin built from photos, with the videos made from them and a platform walkthrough.",
+          Highlights: "Voice cloned from a sample\nTwin built from photos\nPlatform walkthrough video",
+          Tech_stack: "ElevenLabs",
+        },
+      ];
+
       function splitList(value) {
         return String(value || "")
           .split(/\r?\n/)
@@ -1592,7 +1605,8 @@
         fetch(endpoint)
           .then((res) => res.json())
           .then((data) => {
-            allProjects = data;
+            const inSheet = new Set(data.map((p) => (p.Filename || "").trim()));
+            allProjects = [...LOCAL_PROJECTS.filter((p) => !inSheet.has(p.Filename)), ...data];
             console.log("Total projects loaded:", data.length);
             const allCategories = new Set();
             data.forEach((project) => {
